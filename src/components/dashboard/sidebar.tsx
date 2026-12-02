@@ -61,7 +61,8 @@ export function Sidebar({ role }: SidebarProps) {
         ]
     };
 
-    const items = navigationByRole[role] || [];
+    const resolvedRole = role === "dev" ? "admin" : role;
+    const items = navigationByRole[resolvedRole] || [];
     const activeView = searchParams.get('view');
     const activeTab = searchParams.get('tab');
 
@@ -86,11 +87,11 @@ export function Sidebar({ role }: SidebarProps) {
                     {items.map((item) => {
                         const isActive = item.view
                             ? activeView === item.view
-                            : (activeTab === item.tab || (!activeTab && item.tab === navigationByRole[role][0].tab && !item.href));
+                            : (activeTab === item.tab || (!activeTab && item.tab === navigationByRole[resolvedRole][0].tab && !item.href));
 
                         let href = item.href;
                         if (!href) {
-                            href = role === 'admin'
+                            href = resolvedRole === 'admin'
                                 ? `/admin/dashboard?view=${item.view}`
                                 : `/dashboard?tab=${item.tab}`;
                         }

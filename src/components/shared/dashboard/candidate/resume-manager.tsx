@@ -8,6 +8,7 @@ import { deleteCV } from "@/actions/delete-cv";
 import { toast } from "sonner";
 
 interface User {
+    id: number;
     resumeUrl?: string | null;
 }
 
@@ -73,7 +74,7 @@ export function ResumeManager({ user }: { user: User }) {
             {user.resumeUrl && !isUploading && (
                 <div className="mb-4 flex gap-2">
                     <a
-                        href={user.resumeUrl}
+                        href={`/api/cv/${user.id}?download=1`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex-1 flex items-center justify-center gap-2 p-3 bg-muted/50 border border-border text-foreground rounded-lg font-medium hover:bg-muted hover:text-foreground transition-all text-sm group"

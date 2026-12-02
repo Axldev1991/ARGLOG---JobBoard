@@ -42,7 +42,7 @@ export async function uploadCV(formData: FormData): Promise<ActionResponse<{ url
                 {
                     resource_type: "raw", 
                     folder: "cvs",
-                    public_id: `cv_${user.id}`, 
+                    public_id: `cv_${user.id}.pdf`, 
                     overwrite: true,
                     access_mode: 'public'
                 },

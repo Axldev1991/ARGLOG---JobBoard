@@ -58,7 +58,7 @@ export default async function CandidateDetailPage(props: PageProps) {
 
                     <div className="flex items-center gap-3">
                         {candidate.resumeUrl && (
-                            <a href={candidate.resumeUrl} target="_blank" rel="noopener noreferrer">
+                            <a href={`/api/cv/${candidate.id}`} target="_blank" rel="noopener noreferrer">
                                 <Button className="bg-slate-900 text-white hover:bg-slate-800">
                                     <FileText size={16} className="mr-2" /> Ver CV Original
                                 </Button>

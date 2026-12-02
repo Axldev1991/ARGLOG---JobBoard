@@ -13,6 +13,7 @@ interface Application {
     status: string;
     createdAt: Date;
     user: {
+        id: number;
         name: string;
         email: string;
         phone: string | null;
@@ -90,7 +91,7 @@ export function JobCandidates({ job, applications }: { job: Job, applications: A
 
                             <div className="flex flex-col gap-2 min-w-[200px]">
                                 {app.user.resumeUrl ? (
-                                    <a href={app.user.resumeUrl} target="_blank" rel="noopener noreferrer">
+                                    <a href={`/api/cv/${app.user.id}`} target="_blank" rel="noopener noreferrer">
                                         <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
                                             <FileText size={16} /> Ver CV Completo
                                         </Button>

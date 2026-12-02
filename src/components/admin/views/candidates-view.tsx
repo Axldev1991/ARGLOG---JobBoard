@@ -69,7 +69,7 @@ export function CandidatesView({ candidates }: Props) {
                                 <div>
                                     {candidate.resumeUrl ? (
                                         <Link
-                                            href={candidate.resumeUrl}
+                                            href={`/api/cv/${candidate.id}`}
                                             target="_blank"
                                             className="text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-full font-medium hover:bg-primary/20 border border-primary/10"
                                         >
@@ -142,7 +142,7 @@ export function CandidatesView({ candidates }: Props) {
                                     <td className="p-4">
                                         {candidate.resumeUrl ? (
                                             <Link
-                                                href={candidate.resumeUrl}
+                                                href={`/api/cv/${candidate.id}`}
                                                 target="_blank"
                                                 className="text-xs bg-muted text-foreground px-2 py-1 rounded hover:bg-muted/80"
                                             >

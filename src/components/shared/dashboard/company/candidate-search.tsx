@@ -150,7 +150,7 @@ export function CandidateSearch({ allTags = [] }: { allTags: Tag[] }) {
 
                                 {candidate.resumeUrl ? (
                                     <Button variant="outline" size="sm" className="gap-2 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10" asChild>
-                                        <a href={candidate.resumeUrl} target="_blank">
+                                        <a href={`/api/cv/${candidate.id}`} target="_blank">
                                             <FileUser size={14} />
                                             Ver CV
                                         </a>
