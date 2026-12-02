@@ -35,8 +35,15 @@ export async function loginUser(prevState: any, formData: FormData): Promise<Act
         if (!usuarioEncontrado) {
             const cleanCuit = identifier.replace(/[^0-9]/g, "");
             if (cleanCuit.length === 11) {
-                const companyProfile = await prisma.companyProfile.findUnique({
-                    where: { cuit: cleanCuit },
+                const dashedCuit = `${cleanCuit.slice(0, 2)}-${cleanCuit.slice(2, 10)}-${cleanCuit.slice(10)}`;
+                const companyProfile = await prisma.companyProfile.findFirst({
+                    where: {
+                        OR: [
+                            { cuit: cleanCuit },
+                            { cuit: dashedCuit },
+                            { cuit: identifier.trim() },
+                        ],
+                    },
                     include: { user: true }
                 });
                 usuarioEncontrado = companyProfile?.user;

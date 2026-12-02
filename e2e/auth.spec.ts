@@ -41,6 +41,21 @@ test.describe('Authentication Flow', () => {
         await expect(page).toHaveURL(/\/dashboard/);
     });
 
+    test('should login a company using its CUIT (hybrid login)', async ({ page }) => {
+        await page.goto('/login');
+
+        await page.locator('input[name="identifier"]').fill('30-11223344-5');
+        await page.locator('input[name="password"]').fill('axlrose91');
+        await page.getByRole('main').getByRole('button', { name: 'Ingresar' }).click();
+
+        await expect(page).toHaveURL(/\/dashboard/);
+    });
+
+    test('should reject unauthenticated CV proxy requests with 401', async ({ request }) => {
+        const res = await request.get('/api/cv/1');
+        expect(res.status()).toBe(401);
+    });
+
     test('should validate form inputs', async ({ page }) => {
         await page.goto('/register/candidate');
 

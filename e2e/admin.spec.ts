@@ -21,5 +21,13 @@ test.describe("Admin Dashboard Flow", () => {
         await page.getByRole("link", { name: "Siguiente" }).click();
         await expect(page).toHaveURL(/page=2/);
         await expect(page.getByText(/Página 2 de 3/)).toBeVisible();
+
+        // Switch to Habilidades (tags) and Ofertas (jobs)
+        await page.getByRole("link", { name: /Habilidades/ }).first().click();
+        await expect(page).toHaveURL(/view=tags/);
+        await expect(page.getByText("Diccionario de Habilidades")).toBeVisible();
+
+        await page.getByRole("link", { name: /Ofertas/ }).first().click();
+        await expect(page).toHaveURL(/view=jobs/);
     });
 });
