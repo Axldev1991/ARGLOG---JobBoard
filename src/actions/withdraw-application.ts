@@ -3,12 +3,17 @@
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { Logger } from "@/lib/logger";
 
 export async function withdrawApplication(applicationId: number) {
     const session = await getSession();
 
     if (!session) {
         return { error: "No autorizado" };
+    }
+
+    if (!Number.isInteger(applicationId) || applicationId <= 0) {
+        return { error: "ID de postulación inválido" };
     }
 
     try {
@@ -41,7 +46,10 @@ export async function withdrawApplication(applicationId: number) {
         return { success: true };
 
     } catch (error) {
-        console.error("Error al retirar postulación:", error);
+        await Logger.error("Error al retirar postulación", "SERVER_ACTION", error, {
+            applicationId,
+            userId: session.id,
+        });
         return { error: "Error al retirar la postulación" };
     }
 }

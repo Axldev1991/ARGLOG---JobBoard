@@ -3,10 +3,13 @@
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth-guard";
+import { Logger } from "@/lib/logger";
 
 export async function updateCandidate(candidateId: number, formData: FormData) {
-    if (!await requireAdminAction()) {
-        return { error: "No autorizado" };
+    await requireAdminAction();
+
+    if (!Number.isInteger(candidateId) || candidateId <= 0) {
+        return { error: "ID de candidato inválido" };
     }
 
     const name = formData.get("name") as string;
@@ -42,7 +45,7 @@ export async function updateCandidate(candidateId: number, formData: FormData) {
         revalidatePath(`/admin/candidates/${candidateId}`);
         return { success: true };
     } catch (error) {
-        console.error("Error updating candidate:", error);
+        await Logger.error("updateCandidate failed", "SERVER_ACTION", error, { candidateId });
         return { error: "Error al actualizar candidato" };
     }
 }

@@ -1,7 +1,7 @@
 
 import { updateJob } from "@/actions/update-job";
 import { getSession } from "@/lib/session";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +16,10 @@ export default async function EditJobPage({ params }: Props) {
     if (!user) redirect("/login");
 
     const { id } = await params;
-    const jobId = parseInt(id);
+    const jobId = Number(id);
+    if (!Number.isInteger(jobId) || jobId <= 0) {
+        notFound();
+    }
 
     // 1. Fetch Job & Tags
     const [job, tags] = await Promise.all([

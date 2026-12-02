@@ -49,11 +49,26 @@ class LoggerService {
         error?: unknown,
         metadata?: LogMetadata
     ) {
-        // 1. Siempre mostrar en consola local para desarrollo
+        // 1. Emitir siempre a stdout/stderr (color en dev, JSON estructurado en prod para Vercel Logs)
         if (process.env.NODE_ENV !== "production") {
             const color = level === "ERROR" ? "\x1b[31m" : "\x1b[33m"; // Red or Yellow
             const reset = "\x1b[0m";
             console.log(`${color}[${level}] [${source}] ${message}${reset}`, error || "");
+        } else {
+            const logFn = level === "ERROR" ? console.error : console.warn;
+            logFn(
+                JSON.stringify({
+                    level,
+                    source,
+                    message,
+                    metadata,
+                    error:
+                        error instanceof Error
+                            ? { name: error.name, message: error.message }
+                            : error ?? undefined,
+                    timestamp: new Date().toISOString(),
+                })
+            );
         }
 
         // 2. Preparar payload de error

@@ -14,29 +14,41 @@ export default async function DashboardPage(props: { searchParams: Promise<{ tab
         redirect("/login");
     }
 
-    // Obtenemos el usuario FRESCO de la base de datos, incluyendo sus tags
-    const user = await prisma.user.findUnique({
-        where: { id: session.id },
-        include: {
-            companyProfile: true,
-            tags: true
-        }
-    });
+    const effectiveRole = session.role;
 
-    // Obtenemos todas las tags disponibles para que el candidato elija
-    const allTags = await prisma.tag.findMany({
-        orderBy: { name: 'asc' }
-    });
+    // Si eres Admin o Dev, te mandamos a tu panel especial antes de consultar tablas innecesarias
+    if (effectiveRole === 'admin' || effectiveRole === 'dev') {
+        redirect("/admin/dashboard");
+    }
+
+    // Obtenemos el usuario FRESCO de la base de datos, incluyendo sus tags (sin password)
+    const [user, allTags] = await Promise.all([
+        prisma.user.findUnique({
+            where: { id: session.id },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                status: true,
+                headline: true,
+                city: true,
+                bio: true,
+                linkedin: true,
+                phone: true,
+                resumeUrl: true,
+                avatarUrl: true,
+                companyProfile: true,
+                tags: true,
+            }
+        }),
+        prisma.tag.findMany({
+            orderBy: { name: 'asc' }
+        })
+    ]);
 
     if (!user) {
         redirect("/login");
-    }
-
-    const effectiveRole = session.role;
-
-    // Si eres Admin o Dev, te mandamos a tu panel especial
-    if (effectiveRole === 'admin' || effectiveRole === 'dev') {
-        redirect("/admin/dashboard");
     }
 
     if (effectiveRole === 'candidate') {

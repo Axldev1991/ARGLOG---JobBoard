@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { Logger } from "@/lib/logger";
 
 function sanitizeFilenameSegment(value: string): string {
     return value
@@ -52,7 +53,8 @@ export async function GET(
         if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
             return NextResponse.json({ error: "URL de CV inválida" }, { status: 400 });
         }
-    } catch {
+    } catch (error) {
+        await Logger.warn("Invalid CV URL stored in DB", "API", { candidateId, error: error instanceof Error ? error.message : String(error) });
         return NextResponse.json({ error: "URL de CV inválida" }, { status: 400 });
     }
 
@@ -80,7 +82,8 @@ export async function GET(
                 "Cache-Control": "private, no-store",
             },
         });
-    } catch {
+    } catch (error) {
+        await Logger.error("Failed to stream CV from storage", "API", error, { candidateId });
         return NextResponse.json(
             { error: "Error al descargar el CV" },
             { status: 502 }

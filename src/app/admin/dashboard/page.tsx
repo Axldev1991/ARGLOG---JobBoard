@@ -5,91 +5,127 @@ import { CompaniesView } from "@/components/admin/views/companies-view";
 import { CandidatesView } from "@/components/admin/views/candidates-view";
 import { TagsView } from "@/components/admin/views/tags-view";
 import { JobsView } from "@/components/admin/views/jobs-view";
+import {
+    ADMIN_PAGE_SIZE,
+    buildCandidateWhere,
+    buildCompanyWhere,
+    buildJobWhere,
+    buildTagWhere,
+    normalizeAdminView,
+    normalizePage,
+} from "@/domains/admin/dashboard-queries";
 
 interface AdminDashboardProps {
-    searchParams: Promise<{ view?: string, q?: string }>;
+    searchParams: Promise<{ view?: string; q?: string; page?: string }>;
 }
 
 /**
  * Main Admin Dashboard Controller.
- * Orchestrates data fetching and view selection based on URL parameters.
- * Implements parallel data fetching for performance.
+ * Computes card totals via SQL count() and fetches only the active view with SQL pagination.
  */
 export default async function AdminDashboard(props: AdminDashboardProps) {
-
     const searchParams = await props.searchParams;
-    const view = searchParams.view || 'companies';
+    const view = normalizeAdminView(searchParams.view);
     const q = searchParams.q || "";
+    const page = normalizePage(searchParams.page);
+    const skip = (page - 1) * ADMIN_PAGE_SIZE;
 
-    /**
-     * Dynamic Prisma 'where' clauses for filtering based on search query 'q'.
-     * We construct these separately to keep the main query clean.
-     */
-    const companyWhere: any = { role: 'company' };
-    if (q) {
-        companyWhere.OR = [
-            { name: { contains: q, mode: 'insensitive' } },
-            { email: { contains: q, mode: 'insensitive' } },
-            { companyProfile: { legalName: { contains: q, mode: 'insensitive' } } }
-        ];
-    }
+    const companyWhere = buildCompanyWhere(q);
+    const candidateWhere = buildCandidateWhere(q);
+    const tagWhere = buildTagWhere(q);
+    const jobWhere = buildJobWhere(q);
 
-    const candidateWhere: any = { role: 'candidate' };
-    if (q) {
-        candidateWhere.OR = [
-            { name: { contains: q, mode: 'insensitive' } },
-            { email: { contains: q, mode: 'insensitive' } },
-            { headline: { contains: q, mode: 'insensitive' } },
-            { city: { contains: q, mode: 'insensitive' } }
-        ];
-    }
-
-    const tagWhere: any = {};
-    if (q) {
-        tagWhere.name = { contains: q, mode: 'insensitive' };
-    }
-
-    const jobWhere: any = {};
-    if (q) {
-        jobWhere.OR = [
-            { title: { contains: q, mode: 'insensitive' } },
-            { description: { contains: q, mode: 'insensitive' } },
-            {
-                author: {
-                    OR: [
-                        { name: { contains: q, mode: 'insensitive' } },
-                        { companyProfile: { legalName: { contains: q, mode: 'insensitive' } } }
-                    ]
-                }
-            }
-        ];
-    }
-
-    /**
-     * Parallel data fetching for all admin views.
-     */
-    const [companies, candidates, tags, jobs] = await Promise.all([
-        prisma.user.findMany({
-            where: companyWhere,
-            include: { companyProfile: true },
-            orderBy: { createdAt: 'desc' }
-        }),
-        prisma.user.findMany({
-            where: candidateWhere,
-            orderBy: { createdAt: 'desc' },
-            include: { _count: { select: { applications: true } } }
-        }),
-        prisma.tag.findMany({
-            where: tagWhere,
-            orderBy: { name: 'asc' },
-            include: { _count: { select: { jobs: true } } }
-        }),
-        prisma.job.findMany({
-            where: jobWhere,
-            orderBy: { createdAt: 'desc' },
-            include: { author: { include: { companyProfile: true } } }
-        })
+    const [companiesCount, candidatesCount, tagsCount, jobsCount] = await Promise.all([
+        prisma.user.count({ where: companyWhere }),
+        prisma.user.count({ where: candidateWhere }),
+        prisma.tag.count({ where: tagWhere }),
+        prisma.job.count({ where: jobWhere }),
     ]);
+
+    const companySelect = {
+        id: true,
+        name: true,
+        email: true,
+        status: true,
+        createdAt: true,
+        companyProfile: true,
+    } as const;
+
+    const [companies, activeCompaniesTotal, candidates, tags, jobs] = await Promise.all([
+        view === "companies"
+            ? Promise.all([
+                  prisma.user.findMany({
+                      where: { ...companyWhere, status: "PENDING" },
+                      select: companySelect,
+                      orderBy: { createdAt: "desc" },
+                  }),
+                  prisma.user.findMany({
+                      where: { ...companyWhere, status: { not: "PENDING" } },
+                      select: companySelect,
+                      orderBy: { createdAt: "desc" },
+                      skip,
+                      take: ADMIN_PAGE_SIZE,
+                  }),
+              ]).then(([pending, active]) => [...pending, ...active])
+            : Promise.resolve([]),
+        view === "companies"
+            ? prisma.user.count({ where: { ...companyWhere, status: { not: "PENDING" } } })
+            : Promise.resolve(0),
+        view === "candidates"
+            ? prisma.user.findMany({
+                  where: candidateWhere,
+                  orderBy: { createdAt: "desc" },
+                  skip,
+                  take: ADMIN_PAGE_SIZE,
+                  select: {
+                      id: true,
+                      name: true,
+                      email: true,
+                      headline: true,
+                      city: true,
+                      resumeUrl: true,
+                      _count: { select: { applications: true } },
+                  },
+              })
+            : Promise.resolve([]),
+        view === "tags"
+            ? prisma.tag.findMany({
+                  where: tagWhere,
+                  orderBy: { name: "asc" },
+                  skip,
+                  take: ADMIN_PAGE_SIZE,
+                  include: { _count: { select: { jobs: true } } },
+              })
+            : Promise.resolve([]),
+        view === "jobs"
+            ? prisma.job.findMany({
+                  where: jobWhere,
+                  orderBy: { createdAt: "desc" },
+                  skip,
+                  take: ADMIN_PAGE_SIZE,
+                  include: {
+                      author: {
+                          select: {
+                              id: true,
+                              name: true,
+                              email: true,
+                              companyProfile: true,
+                          },
+                      },
+                  },
+              })
+            : Promise.resolve([]),
+    ]);
+
+    const activeViewTotal =
+        view === "companies"
+            ? activeCompaniesTotal
+            : view === "candidates"
+              ? candidatesCount
+              : view === "tags"
+                ? tagsCount
+                : jobsCount;
+    const totalPages = Math.max(1, Math.ceil(activeViewTotal / ADMIN_PAGE_SIZE));
 
 
     return (
@@ -119,7 +155,7 @@ export default async function AdminDashboard(props: AdminDashboardProps) {
                             <h3 className={`text-lg font-bold ${view === 'companies' ? 'text-blue-700 dark:text-blue-400' : 'text-foreground'}`}>Empresas</h3>
                             <p className="text-muted-foreground text-sm mt-1">Control B2B y accesos.</p>
                         </div>
-                        <span className="text-2xl font-bold text-foreground">{companies.length}</span>
+                        <span className="text-2xl font-bold text-foreground">{companiesCount}</span>
                     </div>
                 </Link>
 
@@ -144,7 +180,7 @@ export default async function AdminDashboard(props: AdminDashboardProps) {
                             <h3 className={`text-lg font-bold ${view === 'candidates' ? 'text-purple-700 dark:text-purple-400' : 'text-foreground'}`}>Candidatos</h3>
                             <p className="text-muted-foreground text-sm mt-1">Talento registrado.</p>
                         </div>
-                        <span className="text-2xl font-bold text-foreground">{candidates.length}</span>
+                        <span className="text-2xl font-bold text-foreground">{candidatesCount}</span>
                     </div>
                 </Link>
 
@@ -169,7 +205,7 @@ export default async function AdminDashboard(props: AdminDashboardProps) {
                             <h3 className={`text-lg font-bold ${view === 'tags' ? 'text-green-700 dark:text-green-400' : 'text-foreground'}`}>Habilidades</h3>
                             <p className="text-muted-foreground text-sm mt-1">Diccionario de tags.</p>
                         </div>
-                        <span className="text-2xl font-bold text-foreground">{tags.length}</span>
+                        <span className="text-2xl font-bold text-foreground">{tagsCount}</span>
                     </div>
                 </Link>
 
@@ -194,7 +230,7 @@ export default async function AdminDashboard(props: AdminDashboardProps) {
                             <h3 className={`text-lg font-bold ${view === 'jobs' ? 'text-orange-700 dark:text-orange-400' : 'text-foreground'}`}>Ofertas</h3>
                             <p className="text-muted-foreground text-sm mt-1">Moderación de contenido.</p>
                         </div>
-                        <span className="text-2xl font-bold text-foreground">{jobs.length}</span>
+                        <span className="text-2xl font-bold text-foreground">{jobsCount}</span>
                     </div>
                 </Link>
             </div>
@@ -204,6 +240,32 @@ export default async function AdminDashboard(props: AdminDashboardProps) {
             {view === 'candidates' && <CandidatesView candidates={candidates} />}
             {view === 'tags' && <TagsView tags={tags} />}
             {view === 'jobs' && <JobsView jobs={jobs} />}
+
+            {totalPages > 1 && (
+                <div className="mt-6 flex items-center justify-between text-sm text-muted-foreground">
+                    <span>
+                        Página {page} de {totalPages}
+                    </span>
+                    <div className="flex gap-2">
+                        {page > 1 && (
+                            <Link
+                                href={`/admin/dashboard?view=${view}${q ? `&q=${encodeURIComponent(q)}` : ""}&page=${page - 1}`}
+                                className="px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-accent text-foreground"
+                            >
+                                Anterior
+                            </Link>
+                        )}
+                        {page < totalPages && (
+                            <Link
+                                href={`/admin/dashboard?view=${view}${q ? `&q=${encodeURIComponent(q)}` : ""}&page=${page + 1}`}
+                                className="px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-accent text-foreground"
+                            >
+                                Siguiente
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            )}
 
         </div>
     );

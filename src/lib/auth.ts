@@ -2,9 +2,16 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-const SECRET = new TextEncoder().encode(
-    process.env.SESSION_SECRET || "default_iron_dome_secret_change_me_in_production"
-);
+function getJwtSecret(): Uint8Array {
+    const rawSecret = process.env.SESSION_SECRET;
+    if (!rawSecret) {
+        if (process.env.NODE_ENV === "production") {
+            throw new Error("SESSION_SECRET must be set in production");
+        }
+        return new TextEncoder().encode("dev_only_iron_dome_secret_not_for_production");
+    }
+    return new TextEncoder().encode(rawSecret);
+}
 
 export interface SessionPayload {
     id: number;
@@ -18,13 +25,13 @@ export async function signJWT(payload: SessionPayload) {
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
         .setExpirationTime("2h") // Sesión de 2 horas
-        .sign(SECRET);
+        .sign(getJwtSecret());
 }
 
 // 🧠 VERIFICAR TOKEN
 export async function verifyJWT(token: string) {
     try {
-        const { payload } = await jwtVerify(token, SECRET, {
+        const { payload } = await jwtVerify(token, getJwtSecret(), {
             algorithms: ["HS256"],
         });
         return payload as unknown as SessionPayload;
