@@ -6,6 +6,7 @@ import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { Logger } from "@/lib/logger";
 import { ActionResponse } from "@/lib/actions"
+import { isPdfMagicBytes } from "@/domains/candidates/validate-pdf";
 
 /**
  * Server action to upload a CV (PDF).
@@ -35,6 +36,10 @@ export async function uploadCV(formData: FormData): Promise<ActionResponse<{ url
     try {
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
+
+        if (!isPdfMagicBytes(buffer)) {
+            return { success: false, message: "El archivo no es un PDF válido" };
+        }
 
         // Subir a Cloudinary (Promesa)
         const uploadResult = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {

@@ -5,11 +5,12 @@ import { getSession } from "@/lib/session";
 import { JobSchema } from "@/lib/schemas";
 import { revalidatePath } from "next/cache";
 import { formatZodErrors, ActionResponse } from "@/lib/actions";
+import { Logger } from "@/lib/logger";
 
-export async function createJob(prevState: any, formData: FormData): Promise<ActionResponse> {
+export async function createJob(prevState: unknown, formData: FormData): Promise<ActionResponse> {
     const session = await getSession();
 
-    if (!session || session.role !== "company") {
+    if (!session || (session.role !== "company" && session.role !== "dev")) {
         return { success: false, message: "No autorizado" };
     }
 
@@ -48,7 +49,7 @@ export async function createJob(prevState: any, formData: FormData): Promise<Act
         });
         
         revalidatePath("/");
-        revalidatePath("/dashboard/company");
+        revalidatePath("/dashboard");
 
         return { 
             success: true, 
@@ -56,7 +57,7 @@ export async function createJob(prevState: any, formData: FormData): Promise<Act
             data: { id: job.id } 
         };
     } catch (error) {
-        console.error("Error al crear oferta:", error);
+        await Logger.error("Error al crear oferta", "SERVER_ACTION", error, { userId: session.id });
         return { success: false, message: "Ocurrió un error inesperado al procesar la solicitud" };
     }
 }

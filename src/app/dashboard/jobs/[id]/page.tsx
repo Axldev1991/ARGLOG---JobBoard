@@ -1,7 +1,7 @@
 
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { JobCandidates } from "@/components/shared/dashboard/company/job-candidates";
 
 interface Props {
@@ -13,7 +13,10 @@ export default async function JobCandidatesPage({ params }: Props) {
     if (!session) redirect("/login");
 
     const { id } = await params;
-    const jobId = parseInt(id);
+    const jobId = Number(id);
+    if (!Number.isInteger(jobId) || jobId <= 0) {
+        notFound();
+    }
 
     // 1. Buscar el Job y verificar que pertenezca al usuario logueado
     const job = await prisma.job.findUnique({
@@ -21,7 +24,18 @@ export default async function JobCandidatesPage({ params }: Props) {
         include: {
             applications: {
                 include: {
-                    user: true // Traemos toooodos los datos del postulante
+                    user: {
+                        select: {
+                            id: true,
+                            name: true,
+                            email: true,
+                            phone: true,
+                            headline: true,
+                            bio: true,
+                            resumeUrl: true,
+                            linkedin: true,
+                        }
+                    }
                 },
                 orderBy: {
                     createdAt: 'desc'

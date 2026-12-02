@@ -16,7 +16,13 @@ export default async function AdminEditCompanyPage(props: PageProps) {
 
     const company = await prisma.user.findUnique({
         where: { id: companyId },
-        include: { companyProfile: true }
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            companyProfile: true,
+        }
     });
 
     if (!company || company.role !== 'company') return notFound();

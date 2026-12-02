@@ -41,7 +41,7 @@ export function JobForm({ action, initialData, availableTags, isEditing = false 
     useEffect(() => {
         if (state.success) {
             toast.success(state.message);
-            router.push("/dashboard/company");
+            router.push("/dashboard");
         } else if (state.message && !state.success) {
             toast.error(state.message);
         }

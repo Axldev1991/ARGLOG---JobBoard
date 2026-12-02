@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db"
 import { getSession } from "@/lib/session"
 import { Logger } from "@/lib/logger"
 import { sendEmail } from "@/lib/email"
+import { canReviewCompany } from "@/domains/companies/rules"
 
 export async function approveCompany(userId: number) {
     try {
@@ -24,12 +25,9 @@ export async function approveCompany(userId: number) {
             return { error: "Usuario no encontrado" }
         }
 
-        if (user.role !== "company") {
-            return { error: "El usuario no es una empresa" }
-        }
-
-        if (user.status !== "PENDING") {
-            return { error: "La empresa no está pendiente de aprobación" }
+        const decision = canReviewCompany({ role: user.role, status: user.status });
+        if (!decision.allowed) {
+            return { error: decision.reason }
         }
 
         // 3. Aprobar usuario

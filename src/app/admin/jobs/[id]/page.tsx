@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Building2, MapPin, Calendar, Users, DollarSign, Briefcase } from "lucide-react";
 import { notFound } from "next/navigation";
 import { JobActions } from "@/components/admin/job-actions";
+import { sanitizeJobHtml } from "@/domains/jobs/sanitize-html";
 
 interface PageProps {
     params: Promise<{ id: string }>;
@@ -19,13 +20,25 @@ export default async function JobDetailPage(props: PageProps) {
         where: { id: jobId },
         include: {
             author: {
-                include: { companyProfile: true }
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    companyProfile: true,
+                }
             },
             tags: true,
             applications: {
                 orderBy: { createdAt: 'desc' },
                 include: {
-                    user: true // The candidate
+                    user: {
+                        select: {
+                            id: true,
+                            name: true,
+                            email: true,
+                            headline: true,
+                        }
+                    }
                 }
             }
         }
@@ -89,7 +102,7 @@ export default async function JobDetailPage(props: PageProps) {
                         <h2 className="text-lg font-semibold mb-4 text-slate-800">Descripción del Puesto</h2>
                         <div
                             className="prose prose-slate max-w-none text-sm text-slate-600 leading-relaxed"
-                            dangerouslySetInnerHTML={{ __html: job.description }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeJobHtml(job.description) }}
                         />
 
                         <div className="mt-6 flex flex-wrap gap-2">

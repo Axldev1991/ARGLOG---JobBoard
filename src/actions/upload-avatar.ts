@@ -4,7 +4,6 @@ import cloudinary from "@/lib/cloudinary";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { Logger } from "@/lib/logger";
 import { ActionResponse } from "@/lib/actions"
 
@@ -46,7 +45,7 @@ export async function uploadAvatar(formData: FormData): Promise<ActionResponse<{
         });
 
         // Actualizamos la base de datos
-        const updatedUser = await prisma.user.update({
+        await prisma.user.update({
             where: { id: session.id },
             data: {
                 avatarUrl: uploadResult.secure_url,
@@ -54,24 +53,7 @@ export async function uploadAvatar(formData: FormData): Promise<ActionResponse<{
             }
         });
 
-        // ACTUALIZAR SESIÓN (COOKIE) para que se refleje en el Navbar al instante
-        const cookieStore = await cookies();
-        const currentSessionString = cookieStore.get("user_session")?.value;
-        if (currentSessionString) {
-            const currentSession = JSON.parse(currentSessionString);
-            const newSession = {
-                ...currentSession,
-                avatarUrl: updatedUser.avatarUrl,
-                image: updatedUser.avatarUrl // Compatibilidad con NavbarClient
-            };
-            cookieStore.set("user_session", JSON.stringify(newSession), {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "lax",
-                path: "/",
-            });
-        }
-
+        revalidatePath("/", "layout");
         revalidatePath("/dashboard");
         return { success: true, message: "Imagen de perfil actualizada", data: { url: uploadResult.secure_url } };
         

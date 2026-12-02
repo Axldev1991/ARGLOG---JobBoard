@@ -15,7 +15,19 @@ export default async function AdminEditCandidatePage(props: PageProps) {
     if (isNaN(candidateId)) return notFound();
 
     const candidate = await prisma.user.findUnique({
-        where: { id: candidateId }
+        where: { id: candidateId },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            headline: true,
+            city: true,
+            bio: true,
+            phone: true,
+            linkedin: true,
+            resumeUrl: true,
+        }
     });
 
     if (!candidate || candidate.role !== 'candidate') return notFound();

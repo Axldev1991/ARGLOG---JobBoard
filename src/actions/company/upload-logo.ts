@@ -4,7 +4,6 @@ import cloudinary from "@/lib/cloudinary";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { Logger } from "@/lib/logger";
 import { ActionResponse } from "@/lib/actions"
 
@@ -70,23 +69,7 @@ export async function uploadLogo(formData: FormData): Promise<ActionResponse<{ u
             data: { avatarUrl: updatedProfile.logo }
         });
 
-        // ACTUALIZAR SESIÓN (COOKIE) 
-        const cookieStore = await cookies();
-        const currentSessionString = cookieStore.get("user_session")?.value;
-        if (currentSessionString) {
-            const currentSession = JSON.parse(currentSessionString);
-            const newSession = {
-                ...currentSession,
-                image: updatedProfile.logo 
-            };
-            cookieStore.set("user_session", JSON.stringify(newSession), {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "lax",
-                path: "/",
-            });
-        }
-
+        revalidatePath("/", "layout");
         revalidatePath("/dashboard");
         return { success: true, message: "Logo corporativo actualizado", data: { url: uploadResult.secure_url } };
         

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { Job, Prisma } from "@prisma/client";
+import { Logger } from "@/lib/logger";
 
 export interface GetJobsParams {
     query?: string;
@@ -90,8 +91,8 @@ export async function getJobs(params: GetJobsParams) {
 
         return { jobs, totalJobs };
     } catch (error) {
-        console.error("Error fetching jobs:", error);
-        return { jobs: [], totalJobs: 0 };
+        await Logger.error("Error fetching jobs", "SERVER_ACTION", error, { page, pageSize });
+        throw error;
     }
 }
 
@@ -117,7 +118,7 @@ export async function getFeaturedJobs(limit: number = 6) {
             },
         });
     } catch (error) {
-        console.error("Error fetching featured jobs:", error);
-        return [];
+        await Logger.error("Error fetching featured jobs", "SERVER_ACTION", error, { limit });
+        throw error;
     }
 }

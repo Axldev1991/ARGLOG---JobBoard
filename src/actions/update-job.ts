@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { Logger } from "@/lib/logger";
+import { canManageJob } from "@/domains/jobs/rules";
 import { UpdateJobSchema } from "@/lib/schemas";
 import { formatZodErrors, ActionResponse } from "@/lib/actions";
 
@@ -48,10 +49,7 @@ export async function updateJob(prevState: any, formData: FormData): Promise<Act
             return { success: false, message: "Oferta no encontrada" };
         }
 
-        const isOwner = existingJob.authorId === session.id;
-        const isAdmin = session.role === 'admin';
-
-        if (!isOwner && !isAdmin) {
+        if (!canManageJob({ authorId: existingJob.authorId, actorId: session.id, actorRole: session.role })) {
             await Logger.warn("Intento no autorizado de editar oferta", "SERVER_ACTION", {
                 userId: session.id,
                 jobId
@@ -77,7 +75,6 @@ export async function updateJob(prevState: any, formData: FormData): Promise<Act
         });
 
         revalidatePath("/dashboard");
-        revalidatePath("/dashboard/company");
         revalidatePath(`/jobs/${jobId}`);
         
         return { success: true, message: "Oferta actualizada con éxito" };

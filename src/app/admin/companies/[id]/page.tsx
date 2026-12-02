@@ -19,30 +19,41 @@ export default async function CompanyDetailPage(props: PageProps) {
 
     if (isNaN(companyId)) return notFound();
 
-    // 2. Fetch Data
-    const company = await prisma.user.findUnique({
-        where: { id: companyId },
-        include: {
-            companyProfile: true,
-            jobs: {
-                orderBy: { createdAt: 'desc' },
-                include: {
-                    _count: {
-                        select: { applications: true }
+    // 2. Fetch Data + SQL-level stats
+    const [company, activeJobs, totalApplicationsReceived] = await Promise.all([
+        prisma.user.findUnique({
+            where: { id: companyId },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                status: true,
+                createdAt: true,
+                companyProfile: true,
+                jobs: {
+                    orderBy: { createdAt: 'desc' },
+                    include: {
+                        _count: {
+                            select: { applications: true }
+                        }
                     }
                 }
             }
-        }
-    });
+        }),
+        prisma.job.count({
+            where: { authorId: companyId, status: 'PUBLISHED' }
+        }),
+        prisma.application.count({
+            where: { job: { authorId: companyId } }
+        }),
+    ]);
 
     if (!company || company.role !== 'company') {
         return notFound();
     }
 
-    // Stats
     const totalJobs = company.jobs.length;
-    const activeJobs = company.jobs.filter(j => j.status === 'PUBLISHED').length;
-    const totalApplicationsReceived = company.jobs.reduce((acc, job) => acc + job._count.applications, 0);
 
     return (
         <main className="p-10 bg-gray-50 min-h-screen font-sans">

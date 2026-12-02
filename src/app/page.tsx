@@ -57,12 +57,17 @@ export default async function Home(props: {
 
   return (
     <main className="bg-background min-h-screen pb-20 relative overflow-hidden">
-      {/* Background Decorations */}
-      <div className="absolute top-0 left-0 w-full h-[1000px] pointer-events-none opacity-40 dark:opacity-10">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 blur-[120px] rounded-full" />
-        <div className="absolute top-[20%] right-[-5%] w-[40%] h-[40%] bg-blue-400/10 blur-[100px] rounded-full" />
-        <div className="absolute top-[50%] left-[10%] w-[30%] h-[30%] bg-emerald-400/5 blur-[80px] rounded-full" />
-      </div>
+      {/* Background Decorations (zero-blur radial gradients for 60fps scroll) */}
+      <div
+        className="absolute top-0 left-0 w-full h-[1000px] pointer-events-none opacity-40 dark:opacity-10"
+        style={{
+          backgroundImage: [
+            "radial-gradient(circle at 15% 15%, hsl(var(--primary) / 0.14), transparent 45%)",
+            "radial-gradient(circle at 80% 35%, rgba(96, 165, 250, 0.12), transparent 40%)",
+            "radial-gradient(circle at 25% 65%, rgba(52, 211, 153, 0.08), transparent 35%)",
+          ].join(", "),
+        }}
+      />
 
       <Hero user={session} />
 
@@ -75,7 +80,7 @@ export default async function Home(props: {
         )}
 
         {/* 2. FILTERS */}
-        <div className="bg-card/80 backdrop-blur-md p-6 rounded-2xl shadow-2xl shadow-black/5 border border-border z-20">
+        <div className="bg-card p-6 rounded-2xl shadow-2xl shadow-black/5 border border-border z-20">
           <SearchFilters />
         </div>
 

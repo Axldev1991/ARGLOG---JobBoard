@@ -1,21 +1,11 @@
 "use client";
 
-import { ReactLenis } from "lenis/react";
 import { ReactNode } from "react";
 
+/**
+ * Pass-through wrapper so scrolling runs natively on the browser's GPU
+ * compositor thread without main-thread scroll-jacking latency.
+ */
 export function SmoothScroll({ children }: { children: ReactNode }) {
-  return (
-    <ReactLenis 
-      root 
-      options={{ 
-        lerp: 0.08, 
-        duration: 1.2, 
-        smoothWheel: true,
-        wheelMultiplier: 1,
-        touchMultiplier: 2,
-      }}
-    >
-      {children}
-    </ReactLenis>
-  );
+  return <>{children}</>;
 }
