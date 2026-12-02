@@ -8,6 +8,7 @@ import { Logger } from "@/lib/logger";
 import { ApplyJobSchema } from "@/lib/schemas";
 import { sendEmail } from "@/lib/email";
 import { ActionResponse } from "@/lib/actions"
+import { canApplyToJob } from "@/domains/applications/rules";
 
 /**
  * Server action for a candidate to apply to a job posting.
@@ -29,41 +30,38 @@ export async function applyToJob(jobId: number): Promise<ActionResponse> {
 
     if (!user) return { success: false, message: "Usuario no encontrado" };
 
-    // 3. EL GATEKEEPER 👮: Verificar perfil completo
-    if (!isProfileComplete(user)) {
-        return { success: false, message: "Tu perfil está incompleto. Sube tu CV y completa tu info en el Dashboard." };
-    }
+    const profileComplete = isProfileComplete(user);
 
     try {
-        // 4. ¿Ya se postuló antes?
-        const existingApplication = await prisma.application.findUnique({
-            where: {
-                userId_jobId: {
-                    userId: user.id,
-                    jobId: jobId
+        // 4. ¿Ya se postuló antes? y estado de la oferta
+        const [existingApplication, job] = await Promise.all([
+            prisma.application.findUnique({
+                where: {
+                    userId_jobId: {
+                        userId: user.id,
+                        jobId: jobId
+                    }
                 }
-            }
-        });
-
-        if (existingApplication) {
-            return { success: false, message: "Ya te has postulado a esta oferta anteriormente." };
-        }
-
-        const job = await prisma.job.findUnique({
-            where: { id: jobId },
-            include: { author: true }
-        });
+            }),
+            prisma.job.findUnique({
+                where: { id: jobId },
+                include: { author: true }
+            }),
+        ]);
 
         if (!job) {
             return { success: false, message: "La oferta no existe." };
         }
 
-        if (job.status !== 'PUBLISHED') {
-            return { success: false, message: "Esta oferta ya no está recibiendo postulaciones." };
-        }
+        const eligibility = canApplyToJob({
+            profileComplete,
+            alreadyApplied: Boolean(existingApplication),
+            jobStatus: job.status,
+            expiresAt: job.expiresAt,
+        });
 
-        if (job.expiresAt && new Date(job.expiresAt) < new Date()) {
-            return { success: false, message: "Esta oferta ha expirado y ya no recibe postulaciones." };
+        if (!eligibility.allowed) {
+            return { success: false, message: eligibility.reason };
         }
 
         // 5. CREAR POSTULACIÓN ✨

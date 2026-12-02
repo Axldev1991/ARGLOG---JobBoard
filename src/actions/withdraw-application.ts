@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { Logger } from "@/lib/logger";
+import { canWithdrawApplication } from "@/domains/applications/rules";
 
 export async function withdrawApplication(applicationId: number) {
     const session = await getSession();
@@ -26,13 +27,14 @@ export async function withdrawApplication(applicationId: number) {
             return { error: "Postulación no encontrada" };
         }
 
-        if (application.userId !== session.id) {
-            return { error: "No tienes permiso para realizar esta acción" };
-        }
+        const decision = canWithdrawApplication({
+            applicationUserId: application.userId,
+            actorUserId: session.id,
+            status: application.status,
+        });
 
-        // 2. Verificar estado (Solo PENDING se puede cancelar)
-        if (application.status !== 'PENDING') {
-            return { error: "No puedes retirar una postulación que ya ha sido procesada." };
+        if (!decision.allowed) {
+            return { error: decision.reason };
         }
 
         // 3. Eliminar
