@@ -43,7 +43,7 @@ export function NavbarClient({ user }: NavbarClientProps) {
     const dashboardLink = (isAdmin || isDev) ? "/admin/dashboard" : "/dashboard";
 
     return (
-        <nav className="sticky top-0 z-50 w-full border-b bg-white/30 backdrop-blur-[20px] supports-[backdrop-filter]:bg-background/60 dark:bg-background/80 dark:backdrop-blur-md border-border shadow-sm">
+        <nav className="sticky top-0 z-50 w-full border-b bg-background/95 border-border shadow-sm">
             <div className="container px-4 md:px-6 mx-auto h-16 flex items-center justify-between">
 
                 {/* LOGO */}

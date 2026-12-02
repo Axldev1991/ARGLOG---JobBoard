@@ -1,29 +1,11 @@
 "use client";
 
-import { ReactLenis } from "lenis/react";
-import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 
+/**
+ * Pass-through wrapper so scrolling runs natively on the browser's GPU
+ * compositor thread without main-thread scroll-jacking latency.
+ */
 export function SmoothScroll({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const isWorkspaceRoute =
-    pathname?.startsWith("/admin") || pathname?.startsWith("/dashboard");
-
-  if (isWorkspaceRoute) {
-    return <>{children}</>;
-  }
-
-  return (
-    <ReactLenis
-      root
-      options={{
-        lerp: 0.18,
-        smoothWheel: true,
-        wheelMultiplier: 1,
-        touchMultiplier: 1.5,
-      }}
-    >
-      {children}
-    </ReactLenis>
-  );
+  return <>{children}</>;
 }
