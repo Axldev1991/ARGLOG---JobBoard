@@ -19,6 +19,9 @@ test.describe('Authentication Flow', () => {
         await page.getByRole('textbox', { name: 'nombre@ejemplo.com' }).fill(uniqueEmail);
         await page.getByRole('textbox', { name: '••••••••' }).fill('password123!');
 
+        // Esperamos el umbral mínimo humano del time-trap anti-bot
+        await page.waitForTimeout(900);
+
         // Submit
         await page.getByRole('button', { name: 'Registrarme Ahora' }).click();
 

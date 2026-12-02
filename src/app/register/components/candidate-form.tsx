@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { registerUser } from "@/actions/register";
 import { toast } from "sonner";
@@ -14,6 +14,11 @@ import { FormError } from "@/components/ui/form-error";
 export function CandidateForm({ allTags }: { allTags: any[] }) {
     const router = useRouter();
     const [state, formAction] = useActionState(registerUser, EMPTY_ACTION_STATE);
+    const [renderedAt, setRenderedAt] = useState("");
+
+    useEffect(() => {
+        setRenderedAt(String(Date.now()));
+    }, []);
 
     useEffect(() => {
         if (state.success) {
@@ -29,6 +34,15 @@ export function CandidateForm({ allTags }: { allTags: any[] }) {
     return (
         <form action={formAction} className="flex flex-col gap-5">
             <input type="hidden" name="role" value="candidate" />
+            <input type="hidden" name="_ts" value={renderedAt} />
+            <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="sr-only"
+            />
 
             <div className="space-y-1">
                 <label className="text-xs font-semibold uppercase text-muted-foreground ml-1">Nombre Completo</label>
