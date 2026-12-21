@@ -49,7 +49,7 @@ jobs:
       - name: Generate Prisma Client & Setup Test DB
         run: |
           pnpm exec prisma generate
-          pnpm exec prisma migrate deploy
+          pnpm exec prisma db push --skip-generate
           pnpm exec tsx prisma/seed.ts
 
       - name: Typecheck & Unit Tests
