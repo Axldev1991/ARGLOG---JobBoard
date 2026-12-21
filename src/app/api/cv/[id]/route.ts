@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import cloudinary from "@/lib/cloudinary";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Logger } from "@/lib/logger";
@@ -10,6 +11,27 @@ function sanitizeFilenameSegment(value: string): string {
         .replace(/[^a-zA-Z0-9_-]+/g, "_")
         .replace(/^_+|_+$/g, "")
         .toLowerCase();
+}
+
+async function fetchSignedCloudinaryCv(publicId: string): Promise<Response | null> {
+    const attempts: Array<{ resource_type: "raw" | "image"; format: string }> = [
+        { resource_type: "raw", format: "" },
+        { resource_type: "image", format: "pdf" },
+    ];
+
+    for (const attempt of attempts) {
+        const signedUrl = cloudinary.utils.private_download_url(publicId, attempt.format, {
+            resource_type: attempt.resource_type,
+            type: "upload",
+        });
+
+        const res = await fetch(signedUrl, { cache: "no-store" });
+        if (res.ok && res.body) {
+            return res;
+        }
+    }
+
+    return null;
 }
 
 export async function GET(
@@ -40,6 +62,7 @@ export async function GET(
         select: {
             name: true,
             resumeUrl: true,
+            resumePublicId: true,
         },
     });
 
@@ -54,14 +77,29 @@ export async function GET(
             return NextResponse.json({ error: "URL de CV inválida" }, { status: 400 });
         }
     } catch (error) {
-        await Logger.warn("Invalid CV URL stored in DB", "API", { candidateId, error: error instanceof Error ? error.message : String(error) });
+        await Logger.warn("Invalid CV URL stored in DB", "API", {
+            candidateId,
+            error: error instanceof Error ? error.message : String(error),
+        });
         return NextResponse.json({ error: "URL de CV inválida" }, { status: 400 });
     }
 
     try {
-        const upstream = await fetch(parsedUrl.toString(), { cache: "no-store" });
+        let upstream = await fetch(parsedUrl.toString(), { cache: "no-store" });
+
+        if ((!upstream.ok || !upstream.body) && candidate.resumePublicId) {
+            const signedResponse = await fetchSignedCloudinaryCv(candidate.resumePublicId);
+            if (signedResponse) {
+                upstream = signedResponse;
+            }
+        }
 
         if (!upstream.ok || !upstream.body) {
+            await Logger.error("CV storage fetch failed", "API", new Error(`Upstream HTTP ${upstream.status}`), {
+                candidateId,
+                upstreamStatus: upstream.status,
+                hasPublicId: Boolean(candidate.resumePublicId),
+            });
             return NextResponse.json(
                 { error: "No se pudo obtener el CV desde el almacenamiento" },
                 { status: upstream.status === 404 ? 404 : 502 }
