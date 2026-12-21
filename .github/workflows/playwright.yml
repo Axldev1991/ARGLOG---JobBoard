@@ -30,6 +30,10 @@ jobs:
       DATABASE_URL: postgresql://jobboard_user:jobboard_password@localhost:5432/jobboard_test
       DIRECT_URL: postgresql://jobboard_user:jobboard_password@localhost:5432/jobboard_test
       SESSION_SECRET: ci_test_session_secret_not_for_production
+      CLOUDINARY_CLOUD_NAME: ci_test_cloud
+      CLOUDINARY_API_KEY: ci_test_key
+      CLOUDINARY_API_SECRET: ci_test_secret
+      RESEND_API_KEY: re_ci_test_dummy
 
     steps:
       - uses: actions/checkout@v4
